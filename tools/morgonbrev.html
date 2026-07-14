@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MORGONBREV — Daily Market Brief</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E17; --surface:#121926; --surface2:#0E1420;
+    --ink:#E8EDF5; --muted:#7C8798; --hair:#1F2A3D;
+    --amber:#F0A830; --bull:#2FBF71; --bear:#E5484D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;min-height:100vh}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  header{border-bottom:1px solid var(--hair);padding:20px 24px 16px}
+  .masthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px}
+  .masthead h1{font-size:26px;font-weight:700;letter-spacing:.14em}
+  .masthead h1 span{color:var(--amber)}
+  .dateline{color:var(--muted);font-size:13px;text-transform:capitalize}
+  .clocks{display:flex;gap:26px;margin-top:12px;flex-wrap:wrap}
+  .clock{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+  .clock b{color:var(--ink);font-size:15px;font-weight:500;display:block;margin-top:2px}
+  .clock .open{color:var(--bull)}
+  .clock .closed{color:var(--muted)}
+  .clock .soon{color:var(--amber)}
+
+  main{max-width:880px;margin:0 auto;padding:20px 24px 80px}
+
+  .panel{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:16px;margin-bottom:16px}
+  .panel h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;font-weight:600}
+  .groups{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.groups{grid-template-columns:1fr}}
+  .glabel{font-size:12px;font-weight:600;color:var(--amber);letter-spacing:.06em;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .chip{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface2);border:1px solid var(--hair);border-radius:6px;padding:4px 8px;display:inline-flex;align-items:center;gap:6px}
+  .chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;padding:0}
+  .chip button:hover,.chip button:focus-visible{color:var(--bear)}
+  .addrow{display:flex;gap:6px}
+  .addrow input{flex:1;background:var(--surface2);border:1px solid var(--hair);border-radius:6px;color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 8px}
+  .addrow input:focus{outline:2px solid var(--amber);outline-offset:-1px}
+  .addrow button{background:var(--surface2);border:1px solid var(--hair);border-radius:6px;color:var(--ink);cursor:pointer;padding:6px 12px;font-size:12px}
+  .addrow button:hover{border-color:var(--amber)}
+
+  .runbar{display:flex;align-items:center;gap:14px;margin:22px 0}
+  #runBtn{background:var(--amber);color:#0A0E17;border:none;border-radius:8px;font-family:'Instrument Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:.04em;padding:12px 26px;cursor:pointer}
+  #runBtn:hover{filter:brightness(1.08)}
+  #runBtn:disabled{opacity:.5;cursor:wait}
+  #runBtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .status{font-size:13px;color:var(--muted)}
+
+  .letter section{border-top:1px solid var(--hair);padding:22px 0}
+  .letter section h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .letter section h3::after{content:"";flex:1;height:1px;background:var(--hair)}
+  .skel{color:var(--muted);font-size:13px;font-style:italic}
+  .err{color:var(--bear);font-size:13px}
+  .macro p{font-size:14.5px;line-height:1.65;color:var(--ink);margin-bottom:10px}
+  .macro .events{margin-top:10px}
+  .evrow{display:flex;gap:12px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--hair)}
+  .evrow .t{font-family:'JetBrains Mono',monospace;color:var(--amber);min-width:48px}
+
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:14px 16px;margin-bottom:10px;border-left:3px solid var(--muted)}
+  .card.bull{border-left-color:var(--bull)}
+  .card.bear{border-left-color:var(--bear)}
+  .card .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .card .tick{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px}
+  .card .sig{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px}
+  .sig.bull{background:rgba(47,191,113,.14);color:var(--bull)}
+  .sig.bear{background:rgba(229,72,77,.14);color:var(--bear)}
+  .sig.neutral{background:rgba(124,135,152,.16);color:var(--muted)}
+  .card .body{font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .card .lvl{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);margin-top:6px}
+  .card .lvl b{color:var(--ink);font-weight:500}
+
+  footer{border-top:1px solid var(--hair);color:var(--muted);font-size:11px;text-align:center;padding:16px;letter-spacing:.06em}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="masthead">
+    <h1>MORGON<span>BREV</span></h1>
+    <div class="dateline" id="dateline"></div>
+  </div>
+  <div class="clocks">
+    <div class="clock">STOCKHOLM · OMX<b id="clkSto">--:--:--</b></div>
+    <div class="clock">NEW YORK · NYSE/NASDAQ<b id="clkNy">--:--:--</b></div>
+    <div class="clock">LOKAL TID<b id="clkLocal" class="mono">--:--:--</b></div>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <h2>Instrument</h2>
+    <div class="groups">
+      <div>
+        <div class="glabel">PORTFÖLJ</div>
+        <div class="chips" id="chipsPort"></div>
+        <div class="addrow">
+          <input id="inpPort" placeholder="Lägg till ticker…" aria-label="Lägg till ticker i portfölj">
+          <button id="addPort">Lägg till</button>
+        </div>
+      </div>
+      <div>
+        <div class="glabel">BEVAKNING</div>
+        <div class="chips" id="chipsWatch"></div>
+        <div class="addrow">
+          <input id="inpWatch" placeholder="Lägg till ticker…" aria-label="Lägg till ticker i bevakningslista">
+          <button id="addWatch">Lägg till</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="runbar">
+    <button id="runBtn">Generera morgonbrev</button>
+    <button id="testBtn" style="background:var(--surface2);border:1px solid var(--hair);border-radius:8px;color:var(--muted);padding:12px 14px;cursor:pointer;font-size:13px">Testa API</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="letter" id="letter" hidden>
+    <section id="secMacro"><h3>Dagens makro</h3><div class="content macro"><div class="skel">Väntar…</div></div></section>
+    <section id="secCal"><h3>Rapporter &amp; katalysatorer</h3><div class="content"><div class="skel">Väntar…</div></div></section>
+    <section id="secPre"><h3>Pre-market &amp; nivåer</h3><div class="content"><div class="skel">Väntar…</div></div></section>
+    <section id="secNews"><h3>Nyheter per ticker</h3><div class="content"><div class="skel">Väntar…</div></div></section>
+  </div>
+</main>
+
+<footer>GENERERAT MED CLAUDE + WEB SEARCH · INTE FINANSIELL RÅDGIVNING · VERIFIERA KURSER HOS DIN MÄKLARE</footer>
+
+<script>
+/* ---------- defaults (editable, persisted) ---------- */
+const DEFAULTS = {
+  portfolio: ["INVE-A","INDU-C","AZN","ATCO-B","BAHN-B","BOL","INTRUM",
+              "TSLA","NVDA","MSFT","AMZN","GOOG","ABCL","AMD","TER","RTAC","STRC","ALAB","MRVL","ECHO","PLTR","INFQ"],
+  watchlist: []
+};
+let tickers = JSON.parse(JSON.stringify(DEFAULTS));
+
+/* ---------- storage ---------- */
+const KEY = "morgonbrev-tickers-v3";
+async function loadTickers(){
+  try{
+    const r = await window.storage.get(KEY);
+    if(r && r.value){ const v = JSON.parse(r.value);
+      if(Array.isArray(v.portfolio) && Array.isArray(v.watchlist)) tickers = v; }
+  }catch(e){ /* first run — keep defaults */ }
+  renderChips();
+}
+async function saveTickers(){
+  try{ await window.storage.set(KEY, JSON.stringify(tickers)); }
+  catch(e){ console.error("Kunde inte spara tickers", e); }
+}
+
+/* ---------- chips UI ---------- */
+function renderChips(){
+  for(const [grp, elId] of [["portfolio","chipsPort"],["watchlist","chipsWatch"]]){
+    const el = document.getElementById(elId); el.innerHTML = "";
+    tickers[grp].forEach((t,i)=>{
+      const c = document.createElement("span"); c.className="chip";
+      const txt = document.createElement("span"); txt.textContent = t;
+      const x = document.createElement("button"); x.textContent="×";
+      x.setAttribute("aria-label","Ta bort "+t);
+      x.onclick = ()=>{ tickers[grp].splice(i,1); saveTickers(); renderChips(); };
+      c.append(txt,x); el.appendChild(c);
+    });
+  }
+}
+function wireAdd(inpId, btnId, grp){
+  const inp = document.getElementById(inpId);
+  const add = ()=>{ const v = inp.value.trim().toUpperCase();
+    if(v && !tickers[grp].includes(v)){ tickers[grp].push(v); saveTickers(); renderChips(); }
+    inp.value=""; };
+  document.getElementById(btnId).onclick = add;
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter") add(); });
+}
+wireAdd("inpPort","addPort","portfolio");
+wireAdd("inpWatch","addWatch","watchlist");
+
+/* ---------- clocks ---------- */
+function fmtIn(tz){ return new Intl.DateTimeFormat("sv-SE",{timeZone:tz,hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+function minutesIn(tz){
+  const p = new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",weekday:"short",hour12:false}).formatToParts(new Date());
+  const g = k => p.find(x=>x.type===k).value;
+  return { m: parseInt(g("hour"))*60+parseInt(g("minute")), wd: g("weekday") };
+}
+function marketState(tz, openM, closeM){
+  const {m, wd} = minutesIn(tz);
+  if(wd==="Sat"||wd==="Sun") return {cls:"closed", txt:"STÄNGT · HELG"};
+  if(m>=openM && m<closeM)   return {cls:"open",   txt:"ÖPPEN"};
+  if(m<openM){
+    const d=openM-m, h=Math.floor(d/60), mi=d%60;
+    return {cls:(d<=90?"soon":"closed"), txt:"ÖPPNAR OM "+(h>0?h+"h ":"")+mi+"m"};
+  }
+  return {cls:"closed", txt:"STÄNGT"};
+}
+function tickClocks(){
+  const now = new Date();
+  const sto = marketState("Europe/Stockholm", 9*60, 17*60+30);
+  const ny  = marketState("America/New_York", 9*60+30, 16*60);
+  document.getElementById("clkSto").innerHTML = fmtIn("Europe/Stockholm").format(now)+' <span class="'+sto.cls+'">'+sto.txt+'</span>';
+  document.getElementById("clkNy").innerHTML  = fmtIn("America/New_York").format(now)+' <span class="'+ny.cls+'">'+ny.txt+'</span>';
+  document.getElementById("clkLocal").textContent = now.toLocaleTimeString("sv-SE");
+}
+document.getElementById("dateline").textContent =
+  new Intl.DateTimeFormat("sv-SE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+setInterval(tickClocks, 1000); tickClocks();
+
+/* ---------- Claude API ---------- */
+async function askClaudeOnce(prompt, useSearch){
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: 1000,
+    messages: [{ role:"user", content: prompt }]
+  };
+  if(useSearch) body.tools = [{ type:"web_search_20250305", name:"web_search", max_uses:2 }];
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body)
+  });
+  let data;
+  try{ data = await res.json(); }
+  catch(e){ throw new Error("API-svar kunde inte läsas ("+res.status+")"); }
+  if(data && data.error) throw new Error(data.error.message || "API-fel");
+  if(!res.ok) throw new Error("API "+res.status);
+  const txt = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n");
+  if(!txt.trim()) throw new Error("Tomt svar från API");
+  return txt;
+}
+async function askClaude(prompt, useSearch){
+  let lastErr;
+  for(let attempt=1; attempt<=3; attempt++){
+    try{ return await askClaudeOnce(prompt, useSearch); }
+    catch(e){ lastErr = e; await new Promise(r=>setTimeout(r, 1500*attempt)); }
+  }
+  throw lastErr;
+}
+function extractJson(txt){
+  const clean = txt.replace(/```json|```/g,"").trim();
+  // scan for balanced {...} candidates, prefer the last parseable one
+  const starts = [];
+  for(let i=0;i<clean.length;i++) if(clean[i]==="{") starts.push(i);
+  for(let s=starts.length-1; s>=0; s--){
+    let depth=0;
+    for(let i=starts[s]; i<clean.length; i++){
+      if(clean[i]==="{") depth++;
+      else if(clean[i]==="}"){ depth--;
+        if(depth===0){
+          try{ return JSON.parse(clean.slice(starts[s], i+1)); }catch(e){ break; }
+        }
+      }
+    }
+  }
+  return JSON.parse(clean); // last resort — throws with real message
+}
+async function askJson(prompt, useSearch){
+  // 1) normal path
+  try{ return extractJson(await askClaude(prompt, useSearch)); }
+  catch(e1){
+    // 2) same request, insist on clean JSON
+    try{ return extractJson(await askClaude(prompt + "\nVIKTIGT: Svara med ENDAST JSON-objektet, ingen annan text.", useSearch)); }
+    catch(e2){
+      if(!useSearch) throw e2;
+      // 3) last resort: no web search (marks result as possibly stale)
+      const j = extractJson(await askClaude(prompt + "\nOBS: Websökning är otillgänglig just nu. Svara utifrån vad du vet, och sätt fältet \"stale\": true i JSON-objektet.", false));
+      j._stale = true;
+      return j;
+    }
+  }
+}
+const todayStr = new Intl.DateTimeFormat("sv-SE",{day:"numeric",month:"long",year:"numeric",weekday:"long"}).format(new Date());
+const JSON_RULE = 'Svara ENDAST med giltig JSON, ingen inledning, inga markdown-staket.';
+
+/* ---------- section renderers ---------- */
+function setContent(secId, html){ document.querySelector("#"+secId+" .content").innerHTML = html; }
+function setError(secId, e){ setContent(secId, '<div class="err">Kunde inte hämta: '+e.message+'. Kör igen eller kolla nätverket.</div>'); }
+function esc(s){ const d=document.createElement("div"); d.textContent=String(s??""); return d.innerHTML; }
+function sigClass(s){ s=(s||"").toLowerCase(); return s==="bull"?"bull":(s==="bear"?"bear":"neutral"); }
+function staleNote(j){ return (j && (j._stale||j.stale)) ? '<div class="err" style="margin-bottom:10px">⚠ Websökning misslyckades — nedan bygger på modellens kunskap och kan vara inaktuell.</div>' : ""; }
+
+function cardHTML(item, showLevels){
+  const cls = sigClass(item.signal);
+  let lvl = "";
+  if(showLevels && (item.premarket || item.support || item.resistance)){
+    lvl = '<div class="lvl">'
+      + (item.premarket ? 'PRE <b>'+esc(item.premarket)+'</b> · ' : '')
+      + (item.support ? 'STÖD <b>'+esc(item.support)+'</b> · ' : '')
+      + (item.resistance ? 'MOTSTÅND <b>'+esc(item.resistance)+'</b>' : '')
+      + '</div>';
+  }
+  return '<div class="card '+cls+'"><div class="top"><span class="tick">'+esc(item.ticker)
+    + '</span><span class="sig '+cls+'">'+cls.toUpperCase()+'</span></div>'
+    + '<div class="body">'+esc(item.summary)+'</div>'+lvl+'</div>';
+}
+
+/* ---------- generation pipeline ---------- */
+async function runMacro(){
+  const p = `Du är en svensk marknadsstrateg som skriver ett morgonbrev. Idag är ${todayStr}.
+Sök på webben efter: dagens viktigaste makrohändelser, OMXS30 och US futures just nu, samt gårdagens stängning för OMXS30, S&P 500 och Nasdaq.
+${JSON_RULE} Format: {"brief":"2-3 meningar om marknadsläget i morse på svenska","events":[{"time":"HH:MM","event":"..."}]} Max 6 events (svensk tid).`;
+  const j = await askJson(p, true);
+  let html = staleNote(j)+'<p>'+esc(j.brief)+'</p><div class="events">';
+  (j.events||[]).forEach(e=>{ html += '<div class="evrow"><span class="t">'+esc(e.time)+'</span><span>'+esc(e.event)+'</span></div>'; });
+  setContent("secMacro", html+'</div>');
+}
+
+async function runCalendar(all){
+  const p = `Du är en svensk aktieanalytiker. Idag är ${todayStr}. Instrumentlista: ${all.join(", ")}.
+Sök på webben efter kvartalsrapporter, ex-dagar och andra katalysatorer IDAG och de kommande 5 handelsdagarna som rör dessa instrument (svenska + amerikanska).
+${JSON_RULE} Format: {"items":[{"ticker":"...","summary":"vad händer och när, 1-2 meningar på svenska","signal":"bull|bear|neutral"}]} Max 8 items, bara det som faktiskt är relevant.`;
+  const j = await askJson(p, true);
+  const items = j.items||[];
+  setContent("secCal", staleNote(j) + (items.length ? items.map(i=>cardHTML(i,false)).join("") : '<div class="skel">Inga katalysatorer hittade denna vecka.</div>'));
+}
+
+async function runPremarket(all){
+  const p = `Du är en teknisk analytiker. Idag är ${todayStr}. Instrument: ${all.slice(0,10).join(", ")}.
+Sök på webben efter pre-market/senaste kurser och tekniska nivåer för de instrument där något rör sig mest just nu. Välj de 5 mest relevanta.
+${JSON_RULE} Format: {"items":[{"ticker":"...","summary":"kort läge på svenska","signal":"bull|bear|neutral","premarket":"+1.2%","support":"...","resistance":"..."}]}`;
+  const j = await askJson(p, true);
+  const items = j.items||[];
+  setContent("secPre", staleNote(j) + (items.length ? items.map(i=>cardHTML(i,true)).join("") : '<div class="skel">Ingen tydlig pre-market-rörelse.</div>'));
+}
+
+async function runNews(all){
+  const el = document.querySelector("#secNews .content"); el.innerHTML = "";
+  const batches = [];
+  for(let i=0;i<all.length;i+=5) batches.push(all.slice(i,i+5));
+  for(let b=0;b<batches.length;b++){
+    const prog = document.createElement("div"); prog.className="skel";
+    prog.textContent = "Hämtar nyheter "+(b+1)+"/"+batches.length+"…"; el.appendChild(prog);
+    try{
+      const p = `Du är en svensk finansjournalist. Idag är ${todayStr}. Sök på webben efter de senaste nyheterna (senaste 2-3 dagarna) för varje: ${batches[b].join(", ")}.
+${JSON_RULE} Format: {"items":[{"ticker":"...","summary":"viktigaste nyheten i 1-2 meningar på svenska, eller 'Inga väsentliga nyheter'","signal":"bull|bear|neutral"}]} Ett item per ticker.`;
+      const j = await askJson(p, true);
+      prog.remove();
+      (j.items||[]).forEach(i=> el.insertAdjacentHTML("beforeend", cardHTML(i,false)));
+    }catch(e){
+      prog.className="err"; prog.textContent = "Batch "+(b+1)+" misslyckades ("+e.message+") — kör igen för att komplettera.";
+    }
+  }
+  if(!el.children.length) el.innerHTML = '<div class="skel">Inga nyheter hämtade.</div>';
+}
+
+document.getElementById("runBtn").onclick = async ()=>{
+  const btn = document.getElementById("runBtn"), st = document.getElementById("status");
+  btn.disabled = true; document.getElementById("letter").hidden = false;
+  ["secMacro","secCal","secPre","secNews"].forEach(s=>setContent(s,'<div class="skel">Hämtar…</div>'));
+  const all = [...tickers.portfolio, ...tickers.watchlist];
+  const steps = [
+    ["Dagens makro…",              ()=>runMacro(),        "secMacro"],
+    ["Rapporter & katalysatorer…", ()=>runCalendar(all),  "secCal"],
+    ["Pre-market & nivåer…",       ()=>runPremarket(all), "secPre"],
+    ["Nyheter per ticker…",        ()=>runNews(all),      "secNews"]
+  ];
+  for(const [label, fn, sec] of steps){
+    st.textContent = label;
+    try{ await fn(); }catch(e){ setError(sec, e); }
+  }
+  st.textContent = "Klart " + new Date().toLocaleTimeString("sv-SE");
+  btn.disabled = false;
+};
+
+document.getElementById("testBtn").onclick = async ()=>{
+  const st = document.getElementById("status");
+  st.textContent = "Testar API utan söktjänst…";
+  try{
+    const t1 = await askClaudeOnce("Svara med exakt ordet: OK", false);
+    st.textContent = "Bas-API: "+t1.trim().slice(0,20)+" ✓ — testar websökning…";
+    try{
+      await askClaudeOnce("Sök på webben efter dagens datum och svara med ett ord: OK", true);
+      st.textContent = "Bas-API ✓ och websökning ✓ — allt fungerar.";
+    }catch(e2){ st.textContent = "Bas-API ✓ men websökning FEL: "+e2.message; }
+  }catch(e1){ st.textContent = "Bas-API FEL: "+e1.message; }
+};
+
+loadTickers();
+</script>
+</body>
+</html>
