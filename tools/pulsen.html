@@ -19,16 +19,33 @@
   .masthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px}
   .masthead h1{font-size:26px;font-weight:700;letter-spacing:.14em}
   .masthead h1 span{color:var(--amber)}
-  .dateline{color:var(--muted);font-size:13px;text-transform:capitalize}
   .sub{color:var(--muted);font-size:12.5px;margin-top:6px}
   .sub a{color:var(--amber);text-decoration:none}
   .sub a:hover{text-decoration:underline}
+
+  .refreshbar{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+  #refreshBtn{background:var(--amber);color:#0A0E17;border:none;border-radius:8px;font-family:'Instrument Sans',sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.03em;padding:9px 18px;cursor:pointer}
+  #refreshBtn:hover{filter:brightness(1.08)}
+  #refreshBtn:disabled{opacity:.5;cursor:wait}
+  .refreshStatus{font-size:12px;color:var(--muted)}
 
   main{max-width:960px;margin:0 auto;padding:20px 24px 80px}
 
   .panel{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:16px;margin-bottom:20px}
   .panel h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:14px;font-weight:700;display:flex;align-items:center;gap:10px}
   .panel h2::after{content:"";flex:1;height:1px;background:var(--hair)}
+  .panel.top{border-color:#3A2E12;background:linear-gradient(180deg,rgba(240,168,48,.06),transparent 60%)}
+
+  .events{display:flex;flex-direction:column;gap:8px}
+  .evitem{display:flex;align-items:baseline;gap:10px;padding:9px 10px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--muted)}
+  .evitem.up{border-left-color:var(--bull)}
+  .evitem.down{border-left-color:var(--bear)}
+  .evitem .tick{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13.5px;min-width:70px}
+  .evitem .chg{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;min-width:60px}
+  .evitem .chg.up{color:var(--bull)}
+  .evitem .chg.down{color:var(--bear)}
+  .evitem .txt{font-size:13px;color:var(--ink);line-height:1.4}
+  .empty{color:var(--muted);font-size:13px;font-style:italic}
 
   table{width:100%;border-collapse:collapse}
   thead th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 10px 10px;border-bottom:1px solid var(--hair)}
@@ -40,8 +57,8 @@
   td.chg{font-family:'JetBrains Mono',monospace;white-space:nowrap;font-weight:600}
   td.chg.up{color:var(--bull)}
   td.chg.down{color:var(--bear)}
+  td.chg.na{color:var(--muted)}
   td.comment{color:var(--ink);line-height:1.5;font-size:13px}
-  td.na{color:var(--muted);font-style:italic}
 
   .sig{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;display:inline-block}
   .sig.bull{background:rgba(47,191,113,.14);color:var(--bull)}
@@ -64,18 +81,24 @@
   <div class="masthead">
     <h1>PULSEN<span> · Portföljöversikt</span></h1>
   </div>
-  <div class="dateline">Ögonblicksbild · 28 juli 2026</div>
-  <div class="sub">Ett statiskt snapshot av portföljen, hämtat från Yahoo Finance. Se <a href="../morgonbrev.html">Morgonbrev</a> för den interaktiva, AI-drivna versionen (körs bäst inuti claude.ai).</div>
+  <div class="sub">Kurser hämtade 28 juli 2026. Kommentarer & signaler bygger på research från samma tillfälle. Se <a href="../morgonbrev.html">Morgonbrev</a> för den interaktiva, AI-drivna versionen (körs bäst inuti claude.ai).</div>
+  <div class="refreshbar">
+    <button id="refreshBtn">Uppdatera priser</button>
+    <span class="refreshStatus" id="refreshStatus"></span>
+  </div>
 </header>
 
 <main>
 
+  <div class="panel top">
+    <h2>Dagens viktigaste händelser</h2>
+    <div class="events" id="topEvents"></div>
+  </div>
+
   <div class="panel">
     <h2>Svenska innehav</h2>
     <table>
-      <thead>
-        <tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr>
-      </thead>
+      <thead><tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr></thead>
       <tbody id="rowsSE"></tbody>
     </table>
   </div>
@@ -83,11 +106,18 @@
   <div class="panel">
     <h2>Amerikanska innehav</h2>
     <table>
-      <thead>
-        <tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr>
-      </thead>
+      <thead><tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr></thead>
       <tbody id="rowsUS"></tbody>
     </table>
+  </div>
+
+  <div class="panel">
+    <h2>Bevakningslista</h2>
+    <table id="watchTable" hidden>
+      <thead><tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr></thead>
+      <tbody id="rowsWatch"></tbody>
+    </table>
+    <div class="empty" id="watchEmpty">Inga bevakade aktier ännu — säg till i chatten vilka tickers som ska läggas till.</div>
   </div>
 
 </main>
@@ -95,49 +125,127 @@
 <footer>PULSEN · DATA FRÅN YAHOO FINANCE · INTE FINANSIELL RÅDGIVNING · VERIFIERA KURSER HOS DIN MÄKLARE</footer>
 
 <script>
+/* ysym = Yahoo Finance symbol used for live refresh; t = display ticker */
 const SE = [
-  {t:"INVE-A", price:"387.80", cur:"SEK", chg:"+0.39%", sig:"neutral", c:"Investor handlas stabilt utan några större kurspåverkande nyheter idag."},
-  {t:"INDU-C", price:"539.80", cur:"SEK", chg:"+0.52%", sig:"neutral", c:"Industrivärden rör sig marginellt upp i en lugn handelsdag för investmentbolagssektorn."},
-  {t:"ATCO-B", price:"174.65", cur:"SEK", chg:"-1.80%", sig:"bear", c:"Atlas Copco backar något i linje med en svagare dag för verkstadssektorn."},
-  {t:"BAHN-B", price:"59.70", cur:"SEK", chg:"+0.17%", sig:"neutral", c:"Bahnhof konsoliderar nära budnivån efter att Telenor gick med på att köpa drygt 50% av bolaget för 60 kronor per aktie."},
-  {t:"BOL", price:"465.50", cur:"SEK", chg:"-1.77%", sig:"bear", c:"Boliden pressas av svagare metallpriser på råvarumarknaden."},
-  {t:"INTRUM", price:"3.32", cur:"SEK", chg:"+2.98%", sig:"bull", c:"Intrum stiger på fortsatta framsteg i skuldrekonstruktionen, men aktien är fortfarande ner kraftigt på helåret efter Chapter 11-processen."},
-  {t:"AZN", price:"1671.00", cur:"SEK", chg:"-0.33%", sig:"neutral", c:"AstraZeneca handlas strax ner idag trots starka Q2-siffror och positiva fas 3-resultat för Imfinzi mot blåscancer; flera analytiker har höjt riktkurserna."},
+  {t:"INVE-A", ysym:"INVE-A.ST", price:"387.80", cur:"SEK", chgPct:0.39, sig:"neutral", c:"Investor handlas stabilt utan några större kurspåverkande nyheter idag."},
+  {t:"INDU-C", ysym:"INDU-C.ST", price:"539.80", cur:"SEK", chgPct:0.52, sig:"neutral", c:"Industrivärden rör sig marginellt upp i en lugn handelsdag för investmentbolagssektorn."},
+  {t:"ATCO-B", ysym:"ATCO-B.ST", price:"174.65", cur:"SEK", chgPct:-1.80, sig:"bear", c:"Atlas Copco backar något i linje med en svagare dag för verkstadssektorn."},
+  {t:"BAHN-B", ysym:"BAHN-B.ST", price:"59.70", cur:"SEK", chgPct:0.17, sig:"neutral", c:"Bahnhof konsoliderar nära budnivån efter att Telenor gick med på att köpa drygt 50% av bolaget för 60 kronor per aktie."},
+  {t:"BOL", ysym:"BOL.ST", price:"465.50", cur:"SEK", chgPct:-1.77, sig:"bear", c:"Boliden pressas av svagare metallpriser på råvarumarknaden."},
+  {t:"INTRUM", ysym:"INTRUM.ST", price:"3.32", cur:"SEK", chgPct:2.98, sig:"bull", c:"Intrum stiger på fortsatta framsteg i skuldrekonstruktionen, men aktien är fortfarande ner kraftigt på helåret efter Chapter 11-processen."},
+  {t:"AZN", ysym:"AZN.ST", price:"1671.00", cur:"SEK", chgPct:-0.33, sig:"neutral", c:"AstraZeneca handlas strax ner idag trots starka Q2-siffror och positiva fas 3-resultat för Imfinzi mot blåscancer; flera analytiker har höjt riktkurserna."},
 ];
 
 const US = [
-  {t:"TSLA", price:"305.79", cur:"USD", chg:"-1.11%", sig:"bear", c:"Tesla fortsätter pressas efter svaga Q2-siffror och höga investeringsplaner, nära årslägsta."},
-  {t:"NVDA", price:"197.32", cur:"USD", chg:"+0.41%", sig:"neutral", c:"Nvidia stiger något på nyheter om ett stort datacentersamarbete med OpenAI, trots oro för kinesisk minneschipskonkurrens."},
-  {t:"MSFT", price:"393.30", cur:"USD", chg:"+1.08%", sig:"bull", c:"Microsoft stiger inför rapport, drivet av nya AI-säkerhetssatsningar och kostnadsbesparingar via AI-agenter."},
-  {t:"AMZN", price:"230.92", cur:"USD", chg:"-0.20%", sig:"neutral", c:"Amazon handlas i princip oförändrat inför Q2-rapporten, med fokus på omstrukturering av AI-satsningarna."},
-  {t:"GOOG", price:"332.70", cur:"USD", chg:"+1.88%", sig:"bull", c:"Alphabet stiger på nytt streamingavtal med NBCUniversal och fortsatt starkt analytikerstöd."},
-  {t:"ABCL", price:"5.35", cur:"USD", chg:"+1.81%", sig:"bull", c:"AbCellera stiger efter att Benchmark höjt till köp, kopplat till samarbetsavtalet med Jazz Pharmaceuticals."},
-  {t:"AMD", price:"461.70", cur:"USD", chg:"-6.72%", sig:"bear", c:"AMD rasar med övriga halvledarsektorn på oro för kinesisk minneschipskonkurrens, trots ett nytt datacenteravtal med Core Scientific."},
-  {t:"TER", price:"312.65", cur:"USD", chg:"-6.61%", sig:"bear", c:"Teradyne faller på rapportdagen trots att flera analytiker nyligen höjt sina riktkurser."},
-  {t:"RTAC", price:"10.48", cur:"USD", chg:"+0.10%", sig:"neutral", c:"Inga särskilda nyheter — Renatus Tactical Acquisition är ett blankcheck-bolag (SPAC) som ännu inte genomfört någon affär."},
-  {t:"STRC", price:"88.32", cur:"USD", chg:"+1.65%", sig:"neutral", c:"Inga särskilda nyheter — STRC är en preferensaktie från Strategy Inc (f.d. MicroStrategy) med hög direktavkastning."},
-  {t:"ALAB", price:"262.05", cur:"USD", chg:"-7.24%", sig:"bear", c:"Astera Labs faller kraftigt i halvledarsäljet trots att flera storbanker nyligen höjt riktkurserna rejält."},
-  {t:"MRVL", price:"178.06", cur:"USD", chg:"-5.88%", sig:"bear", c:"Marvell faller brett med chipsektorn, samtidigt som Erste Group nedgraderat aktien på grund av kundkoncentrationsrisk."},
-  {t:"ECHO", price:"85.93", cur:"USD", chg:"-0.88%", sig:"neutral", c:"Tickern ECHO tillhör numera EchoStar (bytte namn från SATS i juni 2026), inte tidigare noterade Echo Global Logistics. Uppmärksammas för sin ägarandel i SpaceX."},
-  {t:"PLTR", price:"123.96", cur:"USD", chg:"-5.76%", sig:"bear", c:"Palantir faller kraftigt inför rapporten, pressat av värderingsoro och en uttalad blankningsposition från en känd investerare."},
-  {t:"INFQ", price:"9.13", cur:"USD", chg:"-6.55%", sig:"bear", c:"Infleqtion, ett kvantdatorbolag börsnoterat via SPAC-affär i februari 2026, rör sig ner utan någon specifik nyhetsdriven anledning."},
+  {t:"TSLA", ysym:"TSLA", price:"305.79", cur:"USD", chgPct:-1.11, sig:"bear", c:"Tesla fortsätter pressas efter svaga Q2-siffror och höga investeringsplaner, nära årslägsta."},
+  {t:"NVDA", ysym:"NVDA", price:"197.32", cur:"USD", chgPct:0.41, sig:"neutral", c:"Nvidia stiger något på nyheter om ett stort datacentersamarbete med OpenAI, trots oro för kinesisk minneschipskonkurrens."},
+  {t:"MSFT", ysym:"MSFT", price:"393.30", cur:"USD", chgPct:1.08, sig:"bull", c:"Microsoft stiger inför rapport, drivet av nya AI-säkerhetssatsningar och kostnadsbesparingar via AI-agenter."},
+  {t:"AMZN", ysym:"AMZN", price:"230.92", cur:"USD", chgPct:-0.20, sig:"neutral", c:"Amazon handlas i princip oförändrat inför Q2-rapporten, med fokus på omstrukturering av AI-satsningarna."},
+  {t:"GOOG", ysym:"GOOG", price:"332.70", cur:"USD", chgPct:1.88, sig:"bull", c:"Alphabet stiger på nytt streamingavtal med NBCUniversal och fortsatt starkt analytikerstöd."},
+  {t:"ABCL", ysym:"ABCL", price:"5.35", cur:"USD", chgPct:1.81, sig:"bull", c:"AbCellera stiger efter att Benchmark höjt till köp, kopplat till samarbetsavtalet med Jazz Pharmaceuticals."},
+  {t:"AMD", ysym:"AMD", price:"461.70", cur:"USD", chgPct:-6.72, sig:"bear", c:"AMD rasar med övriga halvledarsektorn på oro för kinesisk minneschipskonkurrens, trots ett nytt datacenteravtal med Core Scientific."},
+  {t:"TER", ysym:"TER", price:"312.65", cur:"USD", chgPct:-6.61, sig:"bear", c:"Teradyne faller på rapportdagen trots att flera analytiker nyligen höjt sina riktkurser."},
+  {t:"RTAC", ysym:"RTAC", price:"10.48", cur:"USD", chgPct:0.10, sig:"neutral", c:"Inga särskilda nyheter — Renatus Tactical Acquisition är ett blankcheck-bolag (SPAC) som ännu inte genomfört någon affär."},
+  {t:"STRC", ysym:"STRC", price:"88.32", cur:"USD", chgPct:1.65, sig:"neutral", c:"Inga särskilda nyheter — STRC är en preferensaktie från Strategy Inc (f.d. MicroStrategy) med hög direktavkastning."},
+  {t:"ALAB", ysym:"ALAB", price:"262.05", cur:"USD", chgPct:-7.24, sig:"bear", c:"Astera Labs faller kraftigt i halvledarsäljet trots att flera storbanker nyligen höjt riktkurserna rejält."},
+  {t:"MRVL", ysym:"MRVL", price:"178.06", cur:"USD", chgPct:-5.88, sig:"bear", c:"Marvell faller brett med chipsektorn, samtidigt som Erste Group nedgraderat aktien på grund av kundkoncentrationsrisk."},
+  {t:"ECHO", ysym:"ECHO", price:"85.93", cur:"USD", chgPct:-0.88, sig:"neutral", c:"Tickern ECHO tillhör numera EchoStar (bytte namn från SATS i juni 2026), inte tidigare noterade Echo Global Logistics. Uppmärksammas för sin ägarandel i SpaceX."},
+  {t:"PLTR", ysym:"PLTR", price:"123.96", cur:"USD", chgPct:-5.76, sig:"bear", c:"Palantir faller kraftigt inför rapporten, pressat av värderingsoro och en uttalad blankningsposition från en känd investerare."},
+  {t:"INFQ", ysym:"INFQ", price:"9.13", cur:"USD", chgPct:-6.55, sig:"bear", c:"Infleqtion, ett kvantdatorbolag börsnoterat via SPAC-affär i februari 2026, rör sig ner utan någon specifik nyhetsdriven anledning."},
 ];
 
+/* Populated on request in chat — ask Claude to add a ticker here and re-publish. */
+const WATCH = [];
+
 function esc(s){ const d=document.createElement("div"); d.textContent=String(s??""); return d.innerHTML; }
+function fmtPct(n){ return (n>0?"+":"")+n.toFixed(2)+"%"; }
 
 function row(item){
-  const dir = item.chg.trim().startsWith("-") ? "down" : "up";
+  const dir = item.chgPct == null ? "na" : (item.chgPct < 0 ? "down" : "up");
+  const chgTxt = item.chgPct == null ? "—" : fmtPct(item.chgPct);
   return '<tr>'
     + '<td class="tick">'+esc(item.t)+'</td>'
     + '<td class="price">'+esc(item.price)+' '+esc(item.cur)+'</td>'
-    + '<td class="chg '+dir+'">'+esc(item.chg)+'</td>'
+    + '<td class="chg '+dir+'">'+esc(chgTxt)+'</td>'
     + '<td><span class="sig '+item.sig+'">'+item.sig.toUpperCase()+'</span></td>'
     + '<td class="comment">'+esc(item.c)+'</td>'
     + '</tr>';
 }
 
-document.getElementById("rowsSE").innerHTML = SE.map(row).join("");
-document.getElementById("rowsUS").innerHTML = US.map(row).join("");
+function renderTables(){
+  document.getElementById("rowsSE").innerHTML = SE.map(row).join("");
+  document.getElementById("rowsUS").innerHTML = US.map(row).join("");
+  if(WATCH.length){
+    document.getElementById("watchTable").hidden = false;
+    document.getElementById("watchEmpty").hidden = true;
+    document.getElementById("rowsWatch").innerHTML = WATCH.map(row).join("");
+  } else {
+    document.getElementById("watchTable").hidden = true;
+    document.getElementById("watchEmpty").hidden = false;
+  }
+}
+
+function renderTopEvents(){
+  const all = [...SE, ...US, ...WATCH].filter(i=>i.chgPct != null);
+  const top = [...all].sort((a,b)=>Math.abs(b.chgPct)-Math.abs(a.chgPct)).slice(0,5);
+  const el = document.getElementById("topEvents");
+  if(!top.length){ el.innerHTML = '<div class="empty">Inga rörelser att visa.</div>'; return; }
+  el.innerHTML = top.map(i=>{
+    const dir = i.chgPct < 0 ? "down" : "up";
+    return '<div class="evitem '+dir+'"><span class="tick">'+esc(i.t)+'</span>'
+      + '<span class="chg '+dir+'">'+esc(fmtPct(i.chgPct))+'</span>'
+      + '<span class="txt">'+esc(i.c)+'</span></div>';
+  }).join("");
+}
+
+async function fetchQuote(ysym){
+  const url = "https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(ysym);
+  const res = await fetch(url);
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const data = await res.json();
+  const result = data && data.chart && data.chart.result && data.chart.result[0];
+  if(!result) throw new Error("Inget resultat");
+  const meta = result.meta;
+  const price = meta.regularMarketPrice;
+  const prevClose = meta.previousClose ?? meta.chartPreviousClose;
+  if(price == null || prevClose == null) throw new Error("Saknar prisdata");
+  const chgPct = ((price - prevClose) / prevClose) * 100;
+  return { price, cur: meta.currency || "", chgPct };
+}
+
+document.getElementById("refreshBtn").onclick = async ()=>{
+  const btn = document.getElementById("refreshBtn");
+  const status = document.getElementById("refreshStatus");
+  btn.disabled = true;
+  const all = [...SE, ...US, ...WATCH];
+  let ok = 0, fail = 0;
+  status.textContent = "Uppdaterar 0/"+all.length+"…";
+  const results = await Promise.allSettled(all.map(item => fetchQuote(item.ysym)));
+  results.forEach((res, i)=>{
+    if(res.status === "fulfilled"){
+      all[i].price = res.value.price.toFixed(2);
+      all[i].cur = res.value.cur;
+      all[i].chgPct = res.value.chgPct;
+      ok++;
+    } else {
+      fail++;
+    }
+  });
+  renderTables();
+  renderTopEvents();
+  const now = new Date().toLocaleTimeString("sv-SE");
+  if(fail === 0){
+    status.textContent = "Uppdaterat "+now+" ("+ok+"/"+all.length+")";
+  } else if(ok === 0){
+    status.textContent = "Kunde inte hämta nya kurser (nätverk/CORS blockerade förfrågan). Visar senast kända data.";
+  } else {
+    status.textContent = "Uppdaterat "+now+" — "+ok+" av "+all.length+" lyckades, "+fail+" misslyckades.";
+  }
+  btn.disabled = false;
+};
+
+renderTables();
+renderTopEvents();
 </script>
 </body>
 </html>
