@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSEN — Portföljöversikt</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E17; --surface:#121926; --surface2:#0E1420;
+    --ink:#E8EDF5; --muted:#7C8798; --hair:#1F2A3D;
+    --amber:#F0A830; --bull:#2FBF71; --bear:#E5484D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;min-height:100vh}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  header{border-bottom:1px solid var(--hair);padding:20px 24px 16px}
+  .masthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px}
+  .masthead h1{font-size:26px;font-weight:700;letter-spacing:.14em}
+  .masthead h1 span{color:var(--amber)}
+  .dateline{color:var(--muted);font-size:13px;text-transform:capitalize}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:6px}
+  .sub a{color:var(--amber);text-decoration:none}
+  .sub a:hover{text-decoration:underline}
+
+  main{max-width:960px;margin:0 auto;padding:20px 24px 80px}
+
+  .panel{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:16px;margin-bottom:20px}
+  .panel h2{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:14px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .panel h2::after{content:"";flex:1;height:1px;background:var(--hair)}
+
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 10px 10px;border-bottom:1px solid var(--hair)}
+  tbody tr{border-bottom:1px dashed var(--hair)}
+  tbody tr:last-child{border-bottom:none}
+  tbody td{padding:11px 10px;vertical-align:top;font-size:13.5px}
+  td.tick{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13.5px;white-space:nowrap}
+  td.price{font-family:'JetBrains Mono',monospace;white-space:nowrap}
+  td.chg{font-family:'JetBrains Mono',monospace;white-space:nowrap;font-weight:600}
+  td.chg.up{color:var(--bull)}
+  td.chg.down{color:var(--bear)}
+  td.comment{color:var(--ink);line-height:1.5;font-size:13px}
+  td.na{color:var(--muted);font-style:italic}
+
+  .sig{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;display:inline-block}
+  .sig.bull{background:rgba(47,191,113,.14);color:var(--bull)}
+  .sig.bear{background:rgba(229,72,77,.14);color:var(--bear)}
+  .sig.neutral{background:rgba(124,135,152,.16);color:var(--muted)}
+
+  @media(max-width:720px){
+    thead{display:none}
+    tbody tr{display:block;padding:12px 0}
+    tbody td{display:block;padding:2px 0}
+    td.comment{padding-top:6px}
+  }
+
+  footer{border-top:1px solid var(--hair);color:var(--muted);font-size:11px;text-align:center;padding:16px;letter-spacing:.06em;margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="masthead">
+    <h1>PULSEN<span> · Portföljöversikt</span></h1>
+  </div>
+  <div class="dateline">Ögonblicksbild · 28 juli 2026</div>
+  <div class="sub">Ett statiskt snapshot av portföljen, hämtat från Yahoo Finance. Se <a href="../morgonbrev.html">Morgonbrev</a> för den interaktiva, AI-drivna versionen (körs bäst inuti claude.ai).</div>
+</header>
+
+<main>
+
+  <div class="panel">
+    <h2>Svenska innehav</h2>
+    <table>
+      <thead>
+        <tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr>
+      </thead>
+      <tbody id="rowsSE"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Amerikanska innehav</h2>
+    <table>
+      <thead>
+        <tr><th>Ticker</th><th>Pris</th><th>Förändring</th><th>Signal</th><th>Kommentar</th></tr>
+      </thead>
+      <tbody id="rowsUS"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer>PULSEN · DATA FRÅN YAHOO FINANCE · INTE FINANSIELL RÅDGIVNING · VERIFIERA KURSER HOS DIN MÄKLARE</footer>
+
+<script>
+const SE = [
+  {t:"INVE-A", price:"387.80", cur:"SEK", chg:"+0.39%", sig:"neutral", c:"Investor handlas stabilt utan några större kurspåverkande nyheter idag."},
+  {t:"INDU-C", price:"539.80", cur:"SEK", chg:"+0.52%", sig:"neutral", c:"Industrivärden rör sig marginellt upp i en lugn handelsdag för investmentbolagssektorn."},
+  {t:"ATCO-B", price:"174.65", cur:"SEK", chg:"-1.80%", sig:"bear", c:"Atlas Copco backar något i linje med en svagare dag för verkstadssektorn."},
+  {t:"BAHN-B", price:"59.70", cur:"SEK", chg:"+0.17%", sig:"neutral", c:"Bahnhof konsoliderar nära budnivån efter att Telenor gick med på att köpa drygt 50% av bolaget för 60 kronor per aktie."},
+  {t:"BOL", price:"465.50", cur:"SEK", chg:"-1.77%", sig:"bear", c:"Boliden pressas av svagare metallpriser på råvarumarknaden."},
+  {t:"INTRUM", price:"3.32", cur:"SEK", chg:"+2.98%", sig:"bull", c:"Intrum stiger på fortsatta framsteg i skuldrekonstruktionen, men aktien är fortfarande ner kraftigt på helåret efter Chapter 11-processen."},
+  {t:"AZN", price:"1671.00", cur:"SEK", chg:"-0.33%", sig:"neutral", c:"AstraZeneca handlas strax ner idag trots starka Q2-siffror och positiva fas 3-resultat för Imfinzi mot blåscancer; flera analytiker har höjt riktkurserna."},
+];
+
+const US = [
+  {t:"TSLA", price:"305.79", cur:"USD", chg:"-1.11%", sig:"bear", c:"Tesla fortsätter pressas efter svaga Q2-siffror och höga investeringsplaner, nära årslägsta."},
+  {t:"NVDA", price:"197.32", cur:"USD", chg:"+0.41%", sig:"neutral", c:"Nvidia stiger något på nyheter om ett stort datacentersamarbete med OpenAI, trots oro för kinesisk minneschipskonkurrens."},
+  {t:"MSFT", price:"393.30", cur:"USD", chg:"+1.08%", sig:"bull", c:"Microsoft stiger inför rapport, drivet av nya AI-säkerhetssatsningar och kostnadsbesparingar via AI-agenter."},
+  {t:"AMZN", price:"230.92", cur:"USD", chg:"-0.20%", sig:"neutral", c:"Amazon handlas i princip oförändrat inför Q2-rapporten, med fokus på omstrukturering av AI-satsningarna."},
+  {t:"GOOG", price:"332.70", cur:"USD", chg:"+1.88%", sig:"bull", c:"Alphabet stiger på nytt streamingavtal med NBCUniversal och fortsatt starkt analytikerstöd."},
+  {t:"ABCL", price:"5.35", cur:"USD", chg:"+1.81%", sig:"bull", c:"AbCellera stiger efter att Benchmark höjt till köp, kopplat till samarbetsavtalet med Jazz Pharmaceuticals."},
+  {t:"AMD", price:"461.70", cur:"USD", chg:"-6.72%", sig:"bear", c:"AMD rasar med övriga halvledarsektorn på oro för kinesisk minneschipskonkurrens, trots ett nytt datacenteravtal med Core Scientific."},
+  {t:"TER", price:"312.65", cur:"USD", chg:"-6.61%", sig:"bear", c:"Teradyne faller på rapportdagen trots att flera analytiker nyligen höjt sina riktkurser."},
+  {t:"RTAC", price:"10.48", cur:"USD", chg:"+0.10%", sig:"neutral", c:"Inga särskilda nyheter — Renatus Tactical Acquisition är ett blankcheck-bolag (SPAC) som ännu inte genomfört någon affär."},
+  {t:"STRC", price:"88.32", cur:"USD", chg:"+1.65%", sig:"neutral", c:"Inga särskilda nyheter — STRC är en preferensaktie från Strategy Inc (f.d. MicroStrategy) med hög direktavkastning."},
+  {t:"ALAB", price:"262.05", cur:"USD", chg:"-7.24%", sig:"bear", c:"Astera Labs faller kraftigt i halvledarsäljet trots att flera storbanker nyligen höjt riktkurserna rejält."},
+  {t:"MRVL", price:"178.06", cur:"USD", chg:"-5.88%", sig:"bear", c:"Marvell faller brett med chipsektorn, samtidigt som Erste Group nedgraderat aktien på grund av kundkoncentrationsrisk."},
+  {t:"ECHO", price:"85.93", cur:"USD", chg:"-0.88%", sig:"neutral", c:"Tickern ECHO tillhör numera EchoStar (bytte namn från SATS i juni 2026), inte tidigare noterade Echo Global Logistics. Uppmärksammas för sin ägarandel i SpaceX."},
+  {t:"PLTR", price:"123.96", cur:"USD", chg:"-5.76%", sig:"bear", c:"Palantir faller kraftigt inför rapporten, pressat av värderingsoro och en uttalad blankningsposition från en känd investerare."},
+  {t:"INFQ", price:"9.13", cur:"USD", chg:"-6.55%", sig:"bear", c:"Infleqtion, ett kvantdatorbolag börsnoterat via SPAC-affär i februari 2026, rör sig ner utan någon specifik nyhetsdriven anledning."},
+];
+
+function esc(s){ const d=document.createElement("div"); d.textContent=String(s??""); return d.innerHTML; }
+
+function row(item){
+  const dir = item.chg.trim().startsWith("-") ? "down" : "up";
+  return '<tr>'
+    + '<td class="tick">'+esc(item.t)+'</td>'
+    + '<td class="price">'+esc(item.price)+' '+esc(item.cur)+'</td>'
+    + '<td class="chg '+dir+'">'+esc(item.chg)+'</td>'
+    + '<td><span class="sig '+item.sig+'">'+item.sig.toUpperCase()+'</span></td>'
+    + '<td class="comment">'+esc(item.c)+'</td>'
+    + '</tr>';
+}
+
+document.getElementById("rowsSE").innerHTML = SE.map(row).join("");
+document.getElementById("rowsUS").innerHTML = US.map(row).join("");
+</script>
+</body>
+</html>
